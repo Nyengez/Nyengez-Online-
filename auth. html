@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nyengez Online | Account</title>
+<style>
+body {
+  background: #09070e;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+.container {
+  background: #191322;
+  border: 1px solid #70429a;
+  border-radius: 12px;
+  padding: 28px;
+  width: 100%;
+  max-width: 380px;
+}
+h1 { color: #d5a52a; text-align: center; }
+h2 { text-align: center; }
+p { color: #c5bdce; text-align: center; }
+input {
+  width: 100%;
+  padding: 13px;
+  margin: 9px 0;
+  box-sizing: border-box;
+  border: 1px solid #573477;
+  border-radius: 6px;
+  background: #09070e;
+  color: white;
+}
+button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 12px;
+  background: #a64ee0;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+}
+.switch {
+  background: transparent;
+  color: #d5a52a;
+}
+#message {
+  margin-top: 15px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>NYENGEZ ONLINE</h1>
+  <h2 id="heading">Create Your Account</h2>
+  <p id="description">Join our music and entertainment community.</p>
+
+  <form id="authForm">
+    <input id="name" type="text"
+      placeholder="Full name" autocomplete="name" required>
+
+    <input id="email" type="email"
+      placeholder="Email address" autocomplete="email" required>
+
+    <input id="password" type="password"
+      placeholder="Password (minimum 8 characters)"
+      autocomplete="new-password" minlength="8" required>
+
+    <button type="submit" id="submitBtn">
+      Create Account
+    </button>
+  </form>
+
+  <button class="switch" id="switchBtn" type="button">
+    Already have an account? Log in
+  </button>
+
+  <p id="message" role="status"></p>
+</div>
+
+<script type="module">
+import { supabase } from './supabase.js';
+
+let isLogin = false;
+
+const form = document.getElementById('authForm');
+const message = document.getElementById('message');
+const nameField = document.getElementById('name');
+const passwordField = document.getElementById('password');
+const heading = document.getElementById('heading');
+const description = document.getElementById('description');
+const submitBtn = document.getElementById('submitBtn');
+const switchBtn = document.getElementById('switchBtn');
+
+switchBtn.addEventListener('click', () => {
+  isLogin = !isLogin;
+
+  heading.textContent = isLogin ? 'Welcome Back' : 'Create Your Account';
+  description.textContent = isLogin
+    ? 'Log in to your Nyengez Online account.'
+    : 'Join our music and entertainment community.';
+
+  nameField.style.display = isLogin ? 'none' : 'block';
+  nameField.required = !isLogin;
+  passwordField.autocomplete = isLogin ? 'current-password' : 'new-password';
+
+  submitBtn.textContent = isLogin ? 'Log In' : 'Create Account';
+  switchBtn.textContent = isLogin
+    ? 'New here? Create an account'
+    : 'Already have an account? Log in';
+
+  message.textContent = '';
+});
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+
+  submitBtn.disabled = true;
+  message.textContent = 'Please wait...';
+
+  const email = document.getElementById('email').value.trim();
+  const password = passwordField.value;
+
+  try {
+    let result;
+
+    if (isLogin) {
+      result = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+    } else {
+      result = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: nameField.value.trim()
+          },
+          emailRedirectTo: window.location.origin +
+            window.location.pathname
+        }
+      });
+    }
+
+    if (result.error) throw result.error;
+
+    if (isLogin) {
+      message.textContent = 'Login successful! Your account is ready.';
+      form.reset();
+    } else if (result.data.session) {
+      message.textContent = 'Account created successfully! You can now log in.';
+      form.reset();
+    } else {
+      message.textContent =
+        'Registration received! Please check your email to confirm your account before logging in.';
+      form.reset();
+    }
+
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>
